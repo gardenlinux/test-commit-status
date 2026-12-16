@@ -1,0 +1,8 @@
+name: Aardvark
+on:
+  pull_request:
+jobs:
+  first:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
