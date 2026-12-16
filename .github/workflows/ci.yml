@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo building; sleep 5
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo testing; sleep 5
+  summary:
+    runs-on: ubuntu-latest
+    needs: [build, test]
+    if: always()
+    steps:
+      - name: Post custom high-level status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" \
+            -f state=success \
+            -f context="action-summary" \
+            -f description="Posted from workflow run ${{ github.run_id }}" \
+            -f target_url="https://example.com/?run=${{ github.run_id }}"
