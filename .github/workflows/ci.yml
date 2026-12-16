@@ -1,31 +1,36 @@
 name: CI
 on:
-  push:
   pull_request:
 permissions:
   contents: read
   statuses: write
+  checks: write
 jobs:
-  build:
+  zz-job:
     runs-on: ubuntu-latest
     steps:
-      - run: echo building; sleep 5
-  test:
+      - run: echo ok
+  aa-job-fails:
     runs-on: ubuntu-latest
     steps:
-      - run: echo testing; sleep 5
+      - run: exit 1
+  mm-job-slow:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 1500
   summary:
     runs-on: ubuntu-latest
-    needs: [build, test]
-    if: always()
     steps:
-      - name: Post custom high-level status
+      - name: Post status + check run
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
         run: |
-          gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" \
-            -f state=success \
-            -f context="action-summary" \
-            -f description="Posted from workflow run ${{ github.run_id }}" \
-            -f target_url="https://example.com/?run=${{ github.run_id }}"
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f state=success -f context='!!-top-status' \
+            -f description='custom status from GITHUB_TOKEN' -f target_url='https://example.com/status'
+          gh api -X POST "repos/$REPO/check-runs" -f name='!!-top-check' -f head_sha="$SHA" \
+            -f status=completed -f conclusion=success -f details_url='https://example.com/check' \
+            -f 'output[title]=High level summary' -f 'output[summary]=**markdown** summary here'
+          gh api -X POST "repos/$REPO/check-runs" -f name='aaa-api-check-neutral' -f head_sha="$SHA" \
+            -f status=completed -f conclusion=neutral -f 'output[title]=neutral' -f 'output[summary]=x'
